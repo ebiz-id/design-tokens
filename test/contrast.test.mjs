@@ -1,0 +1,81 @@
+// Kontrak kontras token peran (efinance-UX-007): warna TEKS tiap peran — `--color-<peran>-ink` bila ada,
+// kalau tidak `--color-<peran>-500` — wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas surface, surface-soft,
+// dan `--color-<peran>-weak`-nya sendiri (pasangan lencana). Nilai dibaca dari tokens.css; alias var()
+// diselesaikan seperti cascade di :root. Jalankan: `node --test`.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const css = readFileSync(new URL("../tokens.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const ts = readFileSync(new URL("../tokens.ts", import.meta.url), "utf8");
+
+const vars = new Map([...css.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+function hex(name, seen = new Set()) {
+  const raw = vars.get(name);
+  if (raw === undefined) throw new Error(`${name} tak ada di tokens.css`);
+  if (seen.has(name)) throw new Error(`alias melingkar di ${name}`);
+  seen.add(name);
+  const alias = raw.match(/^var\((--[\w-]+)\)$/);
+  if (alias) return hex(alias[1], seen);
+  if (!/^#[0-9a-f]{6}$/i.test(raw)) throw new Error(`${name} bukan #rrggbb: "${raw}"`);
+  return raw.toLowerCase();
+}
+function luminance(h) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+const round2 = (n) => Math.round(n * 100) / 100;
+
+const AA = 4.5;
+const ROLES = ["success", "warning", "danger", "info"];
+const textOf = (role) => (vars.has(`--color-${role}-ink`) ? `--color-${role}-ink` : `--color-${role}-500`);
+
+/** Pasangan yang TERUKUR gagal dan belum diperbaiki — rasio persisnya dipaku supaya perbaikan (atau
+ *  kemunduran) memaksa entri ini ditinjau. danger: menaikkan kontrasnya = mengubah NILAI danger-500
+ *  (bukan menambah token), jadi keenam konsumen harus naik versi serentak; diusulkan terpisah. */
+const KNOWN_DEBT = { "danger:--color-danger-weak": 4.41 };
+
+test("kontrol positif: pasangan lama success-500 di atas success-weak mereproduksi 2,96:1 (efinance-UX-007)", () => {
+  assert.equal(round2(contrast(hex("--color-success-500"), hex("--color-success-weak"))), 2.96);
+  assert.ok(contrast(hex("--color-success-500"), hex("--color-surface")) < AA, "success-500 di atas putih memang gagal → butuh -ink");
+});
+
+for (const role of ROLES) {
+  for (const bg of ["--color-surface", "--color-surface-soft", `--color-${role}-weak`]) {
+    const key = `${role}:${bg}`;
+    test(`${role}: teks ${textOf(role)} di atas ${bg} ≥ ${AA}:1${KNOWN_DEBT[key] ? " (utang terukur)" : ""}`, () => {
+      const ratio = contrast(hex(textOf(role)), hex(bg));
+      if (KNOWN_DEBT[key] !== undefined) {
+        assert.equal(round2(ratio), KNOWN_DEBT[key], `utang ${key} berubah (${round2(ratio)}:1) — tinjau/hapus entri KNOWN_DEBT`);
+        assert.ok(ratio < AA, `${key} kini lolos — hapus entri KNOWN_DEBT`);
+        return;
+      }
+      assert.ok(ratio >= AA, `${textOf(role)} ${hex(textOf(role))} di atas ${bg} ${hex(bg)} = ${round2(ratio)}:1`);
+    });
+  }
+}
+
+test("success-ink juga lolos di latar halaman (--color-bg) — teks status kadang duduk langsung di sana", () => {
+  assert.ok(contrast(hex("--color-success-ink"), hex("--color-bg")) >= AA);
+});
+
+test("tokens.ts mencerminkan tokens.css (semantic + semanticInk)", () => {
+  const obj = (name) => {
+    const body = ts.match(new RegExp(`export const ${name} = \\{([\\s\\S]*?)\\}`))?.[1];
+    assert.ok(body, `export ${name} tak ada di tokens.ts`);
+    return Object.fromEntries([...body.matchAll(/(\w+):\s*"(#[0-9a-f]{6})"/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+  };
+  for (const [role, value] of Object.entries(obj("semantic"))) assert.equal(value, hex(`--color-${role}-500`), `semantic.${role}`);
+  const ink = obj("semanticInk");
+  for (const role of ROLES) {
+    if (vars.has(`--color-${role}-ink`)) assert.equal(ink[role], hex(`--color-${role}-ink`), `semanticInk.${role}`);
+    else assert.equal(ink[role], undefined, `semanticInk.${role} tanpa token CSS`);
+  }
+});

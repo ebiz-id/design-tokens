@@ -24,6 +24,14 @@ export const semantic = {
   info: "#2563eb",
 } as const;
 
+/** Warna TEKS peran (`--color-*-ink`) — dipakai bila `semantic.*` tak lolos AA sebagai teks.
+ *  Peran tanpa entri di sini memakai `semantic.*` untuk teksnya. Nilai tema TERANG; tema gelap
+ *  shell me-override-nya. */
+export const semanticInk = {
+  success: "#137537",
+  warning: "#b45309",
+} as const;
+
 export const neutral = {
   50: "#f6f8f7",
   100: "#eceff0",
