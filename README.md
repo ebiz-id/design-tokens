@@ -16,9 +16,16 @@ Tiap peran (`success`, `warning`, `danger`, `info`) punya tugas warna yang terpi
 | `--color-<peran>-weak` | tint latar lencana/pita | `bg-success-weak` |
 | `--color-<peran>-ink` | **teks** berwarna peran | `text-success-ink`, `text-warning-ink` |
 
-Aturan: teks berwarna peran memakai `-ink` bila peran itu punya `-ink`; kalau tidak, `-500`. Setiap warna teks peran wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas `surface`, `surface-soft`, dan `-weak`-nya sendiri — dijaga `test/contrast.test.mjs`. `success-500` (3,30:1 di atas putih, 2,96:1 di atas `success-weak`, efinance-UX-007) dan `warning-500` (3,19:1) tak lolos sebagai teks, jadi keduanya punya `-ink`; jangan menulis `text-success-500`/`text-warning-500` untuk teks.
+Aturan: teks berwarna peran memakai `-ink`, bukan `-500`. Setiap `-ink` wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas `surface`, `surface-soft`, dan `-weak`-nya sendiri — dijaga `test/contrast.test.mjs`.
 
-Utang terukur: `danger-500` di atas `danger-weak` = 4,41:1 (lolos di atas putih 4,83:1). Memperbaikinya = mengubah NILAI token, bukan menambah; lihat "Versi" soal kenapa itu butuh semua konsumen naik serentak.
+| Peran | `-500` sebagai teks (putih · `-weak`) | `-ink` (putih · `-weak`) |
+|---|---|---|
+| success | 3,30 · **2,96** (efinance-UX-007) | `#137537` 5,79 · 5,20 |
+| warning | 3,19 · 2,95 | `#b45309` 5,02 · 4,65 |
+| danger | 4,83 · **4,41** | `#b91c1c` 6,47 · 5,91 |
+| info | 5,17 · 4,55 | `#1d4ed8` 6,70 · 5,90 |
+
+`text-success-500` dan `text-warning-500` gagal AA di mana pun — jangan dipakai untuk teks. `text-danger-500` lolos di atas putih tapi gagal di atas `danger-weak`; konsumen lama masih memakainya (migrasi ke `text-danger-ink` terpisah). Batas: `--color-bg` (latar halaman, `neutral-100`) di luar kontrak — `warning-ink` hanya 4,35:1 di sana; menaikkannya mengubah NILAI token (lihat "Versi").
 
 Tema gelap (shell `src/theme/themes.css`, `:root[data-theme="…"]`) WAJIB me-override setiap `-ink`: nilai terangnya hijau/oranye tua yang tenggelam di latar gelap.
 
@@ -41,11 +48,11 @@ Tema gelap (shell `src/theme/themes.css`, `:root[data-theme="…"]`) WAJIB me-ov
 SemVer = pelatuk propagasi. Ubah nilai token → bump versi → konsumen build-time pin tag baru + reinstall + rebuild. Konsumen runtime ikut otomatis via cascade `:root` shell.
 
 Setiap konsumen build-time meng-emit SALINAN `:root` dari versi yang ia pasang (`@theme static`), dan remote yang termuat belakangan menang. Jadi:
-- **Menambah token** (mis. `--color-success-ink`, v0.2.0) aman bertahap — salinan lama tak mendeklarasikannya. Yang wajib lebih dulu tayang: override tema gelap di shell, supaya remote yang memakai token baru tak merender nilai terangnya di tema gelap.
+- **Menambah token** (mis. `--color-*-ink`, v0.2.0) aman bertahap — salinan lama tak mendeklarasikannya. Yang wajib lebih dulu tayang: override tema gelap di shell, supaya remote yang memakai token baru tak merender nilai terangnya di tema gelap.
 - **Mengubah nilai token** yang sudah ada butuh SEMUA konsumen naik versi dan tayang bersamaan; kalau tidak, warnanya bergantung urutan muat stylesheet.
 
 | Versi | Isi |
 |---|---|
-| v0.2.0 | `--color-success-ink` (`#137537`) + `semanticInk` di `tokens.ts` + uji kontras |
+| v0.2.0 | `--color-success-ink` `#137537`, `--color-danger-ink` `#b91c1c`, `--color-info-ink` `#1d4ed8` + `semanticInk` di `tokens.ts` + uji kontras |
 | v0.1.1 | `@theme static` (emit penuh ke `:root`) |
 | v0.1.0 | brand emerald + neutral suite + semantik + radius/shadow |

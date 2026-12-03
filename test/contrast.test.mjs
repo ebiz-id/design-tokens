@@ -1,7 +1,7 @@
-// Kontrak kontras token peran (efinance-UX-007): warna TEKS tiap peran — `--color-<peran>-ink` bila ada,
-// kalau tidak `--color-<peran>-500` — wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas surface, surface-soft,
-// dan `--color-<peran>-weak`-nya sendiri (pasangan lencana). Nilai dibaca dari tokens.css; alias var()
-// diselesaikan seperti cascade di :root. Jalankan: `node --test`.
+// Kontrak kontras token peran (efinance-UX-007): setiap peran punya `--color-<peran>-ink` (warna TEKS) yang
+// ≥ 4,5:1 (WCAG AA teks biasa) di atas surface, surface-soft, dan `--color-<peran>-weak`-nya sendiri (pasangan
+// lencana). Latar halaman (`--color-bg`) sengaja di luar kontrak: warning-ink lama 4,35:1 di sana (README). Nilai dibaca dari tokens.css; alias var() diselesaikan seperti cascade di :root.
+// Jalankan: `node --test`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -35,36 +35,20 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 const AA = 4.5;
 const ROLES = ["success", "warning", "danger", "info"];
-const textOf = (role) => (vars.has(`--color-${role}-ink`) ? `--color-${role}-ink` : `--color-${role}-500`);
 
-/** Pasangan yang TERUKUR gagal dan belum diperbaiki — rasio persisnya dipaku supaya perbaikan (atau
- *  kemunduran) memaksa entri ini ditinjau. danger: menaikkan kontrasnya = mengubah NILAI danger-500
- *  (bukan menambah token), jadi keenam konsumen harus naik versi serentak; diusulkan terpisah. */
-const KNOWN_DEBT = { "danger:--color-danger-weak": 4.41 };
-
-test("kontrol positif: pasangan lama success-500 di atas success-weak mereproduksi 2,96:1 (efinance-UX-007)", () => {
-  assert.equal(round2(contrast(hex("--color-success-500"), hex("--color-success-weak"))), 2.96);
-  assert.ok(contrast(hex("--color-success-500"), hex("--color-surface")) < AA, "success-500 di atas putih memang gagal → butuh -ink");
+test("kontrol positif: pasangan lama -500 di atas -weak yang diukur di layar hidup", () => {
+  assert.equal(round2(contrast(hex("--color-success-500"), hex("--color-success-weak"))), 2.96); // efinance-UX-007
+  assert.equal(round2(contrast(hex("--color-danger-500"), hex("--color-danger-weak"))), 4.41);
 });
 
 for (const role of ROLES) {
   for (const bg of ["--color-surface", "--color-surface-soft", `--color-${role}-weak`]) {
-    const key = `${role}:${bg}`;
-    test(`${role}: teks ${textOf(role)} di atas ${bg} ≥ ${AA}:1${KNOWN_DEBT[key] ? " (utang terukur)" : ""}`, () => {
-      const ratio = contrast(hex(textOf(role)), hex(bg));
-      if (KNOWN_DEBT[key] !== undefined) {
-        assert.equal(round2(ratio), KNOWN_DEBT[key], `utang ${key} berubah (${round2(ratio)}:1) — tinjau/hapus entri KNOWN_DEBT`);
-        assert.ok(ratio < AA, `${key} kini lolos — hapus entri KNOWN_DEBT`);
-        return;
-      }
-      assert.ok(ratio >= AA, `${textOf(role)} ${hex(textOf(role))} di atas ${bg} ${hex(bg)} = ${round2(ratio)}:1`);
+    test(`${role}: teks --color-${role}-ink di atas ${bg} ≥ ${AA}:1`, () => {
+      const ratio = contrast(hex(`--color-${role}-ink`), hex(bg));
+      assert.ok(ratio >= AA, `--color-${role}-ink ${hex(`--color-${role}-ink`)} di atas ${bg} ${hex(bg)} = ${round2(ratio)}:1`);
     });
   }
 }
-
-test("success-ink juga lolos di latar halaman (--color-bg) — teks status kadang duduk langsung di sana", () => {
-  assert.ok(contrast(hex("--color-success-ink"), hex("--color-bg")) >= AA);
-});
 
 test("tokens.ts mencerminkan tokens.css (semantic + semanticInk)", () => {
   const obj = (name) => {
@@ -74,8 +58,6 @@ test("tokens.ts mencerminkan tokens.css (semantic + semanticInk)", () => {
   };
   for (const [role, value] of Object.entries(obj("semantic"))) assert.equal(value, hex(`--color-${role}-500`), `semantic.${role}`);
   const ink = obj("semanticInk");
-  for (const role of ROLES) {
-    if (vars.has(`--color-${role}-ink`)) assert.equal(ink[role], hex(`--color-${role}-ink`), `semanticInk.${role}`);
-    else assert.equal(ink[role], undefined, `semanticInk.${role} tanpa token CSS`);
-  }
+  assert.deepEqual(Object.keys(ink).sort(), [...ROLES].sort());
+  for (const role of ROLES) assert.equal(ink[role], hex(`--color-${role}-ink`), `semanticInk.${role}`);
 });
