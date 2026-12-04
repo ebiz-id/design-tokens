@@ -54,5 +54,9 @@ export const role = {
   text: neutral[900],
   textSoft: neutral[600],
   primary: brand[600],
+  /** Isian pembawa teks + teks di atasnya (BRAND-SOLID-01) — nilai tema TERANG; tema gelap shell menimpanya. */
+  primarySolid: brand[700],
+  primarySolidHover: brand[800],
+  onPrimary: "#ffffff",
   rail: "#0e1a30",
 } as const;

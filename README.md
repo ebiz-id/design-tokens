@@ -29,11 +29,22 @@ Aturan: teks berwarna peran memakai `-ink`, bukan `-500`. Setiap `-ink` wajib �
 
 Tema gelap (shell `src/theme/themes.css`, `:root[data-theme="…"]`) WAJIB me-override setiap `-ink`: nilai terangnya hijau/oranye tua yang tenggelam di latar gelap.
 
+## Isian pembawa teks: `--color-primary-solid` · `-hover` · `--color-on-primary`
+Tombol utama, tab/chip terpilih, lencana & avatar ber-isian = **latar berisi teks**. Tugas ini punya pasangan token sendiri, bukan langkah skala `brand-*` (BRAND-SOLID-01, efinance-UX-008):
+
+| Token | Terang (paket) | Utilitas |
+|---|---|---|
+| `--color-primary-solid` | `var(--color-brand-700)` #047857 | `bg-primary-solid`, `border-primary-solid` |
+| `--color-primary-solid-hover` | `var(--color-brand-800)` #065f46 | `hover:bg-primary-solid-hover` |
+| `--color-on-primary` | `#ffffff` | `text-on-primary` |
+
+Teks putih di atas `brand-600` = 3,77:1, di atas `brand-500` = 2,54:1 (gagal AA); di atas `primary-solid` = 5,48:1, `-hover` = 7,68:1. Tema gelap shell membalik skala brand (700+ = teks hijau terang — `bg-brand-700` gelap = 3,15:1 untuk teks putih), jadi tema yang membalik skala WAJIB menimpa ketiga token ini; tema yang hanya mengganti rona (warm) cukup memilih langkahnya sendiri. Kontrak: `on-primary` ≥ 4,5:1 di atas `-solid` dan `-solid-hover` — nilai paket di `test/contrast.test.mjs`, tiap tema di shell `src/theme/themeContrast.test.ts`.
+
 ## Cara konsumsi
 **Build-time (install)** — app yang memakai utilitas Tailwind warna (`bg-brand-*`, `bg-surface`, dst):
 ```jsonc
 // package.json — TARBALL tag, bukan `github:`: image build alpine tanpa git
-"@ospro/design-tokens": "https://github.com/ebiz-id/design-tokens/archive/refs/tags/v0.2.0.tar.gz"
+"@ospro/design-tokens": "https://github.com/ebiz-id/design-tokens/archive/refs/tags/v0.3.0.tar.gz"
 ```
 ```css
 /* index.css */
@@ -53,6 +64,7 @@ Setiap konsumen build-time meng-emit SALINAN `:root` dari versi yang ia pasang (
 
 | Versi | Isi |
 |---|---|
+| v0.3.0 | `--color-primary-solid` (alias `brand-700`), `--color-primary-solid-hover` (alias `brand-800`), `--color-on-primary` `#ffffff` + `role.primarySolid/primarySolidHover/onPrimary` di `tokens.ts` + uji kontras isian (BRAND-SOLID-01) |
 | v0.2.0 | `--color-success-ink` `#137537`, `--color-danger-ink` `#b91c1c`, `--color-info-ink` `#1d4ed8` + `semanticInk` di `tokens.ts` + uji kontras |
 | v0.1.1 | `@theme static` (emit penuh ke `:root`) |
 | v0.1.0 | brand emerald + neutral suite + semantik + radius/shadow |

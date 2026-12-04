@@ -1,6 +1,8 @@
 // Kontrak kontras token peran (efinance-UX-007): setiap peran punya `--color-<peran>-ink` (warna TEKS) yang
 // ≥ 4,5:1 (WCAG AA teks biasa) di atas surface, surface-soft, dan `--color-<peran>-weak`-nya sendiri (pasangan
 // lencana). Latar halaman (`--color-bg`) sengaja di luar kontrak: warning-ink lama 4,35:1 di sana (README). Nilai dibaca dari tokens.css; alias var() diselesaikan seperti cascade di :root.
+// Isian pembawa teks (BRAND-SOLID-01, efinance-UX-008): --color-on-primary ≥ 4,5:1 di atas --color-primary-solid dan
+// --color-primary-solid-hover (nilai paket = tema terang; tiap tema shell dijaga themeContrast.test.ts).
 // Jalankan: `node --test`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -60,4 +62,36 @@ test("tokens.ts mencerminkan tokens.css (semantic + semanticInk)", () => {
   const ink = obj("semanticInk");
   assert.deepEqual(Object.keys(ink).sort(), [...ROLES].sort());
   for (const role of ROLES) assert.equal(ink[role], hex(`--color-${role}-ink`), `semanticInk.${role}`);
+});
+
+test("kontrol positif: teks putih di atas isian brand lama = 3,77:1 (brand-600) dan 2,54:1 (brand-500) — efinance-UX-008", () => {
+  assert.equal(round2(contrast("#ffffff", hex("--color-brand-600"))), 3.77);
+  assert.equal(round2(contrast("#ffffff", hex("--color-brand-500"))), 2.54);
+});
+
+for (const fill of ["--color-primary-solid", "--color-primary-solid-hover"]) {
+  test(`isian pembawa teks: --color-on-primary di atas ${fill} ≥ ${AA}:1`, () => {
+    const ratio = contrast(hex("--color-on-primary"), hex(fill));
+    assert.ok(ratio >= AA, `--color-on-primary ${hex("--color-on-primary")} di atas ${fill} ${hex(fill)} = ${round2(ratio)}:1`);
+  });
+}
+
+test("isian pembawa teks: hover terbedakan dari rest (umpan balik terlihat)", () => {
+  assert.notEqual(hex("--color-primary-solid-hover"), hex("--color-primary-solid"));
+});
+
+test("tokens.ts mencerminkan isian pembawa teks (role.primarySolid/primarySolidHover/onPrimary)", () => {
+  const body = ts.match(/export const role = \{([\s\S]*?)\}/)?.[1];
+  assert.ok(body, "export role tak ada di tokens.ts");
+  const brandBody = ts.match(/export const brand = \{([\s\S]*?)\}/)?.[1];
+  const brandTs = Object.fromEntries([...brandBody.matchAll(/(\d+):\s*"(#[0-9a-f]{6})"/gi)].map((m) => [m[1], m[2].toLowerCase()]));
+  const val = (key) => {
+    const raw = body.match(new RegExp(`\\b${key}:\\s*([^,\\n]+)`))?.[1]?.trim();
+    assert.ok(raw, `role.${key} tak ada`);
+    const ref = raw.match(/^brand\[(\d+)\]$/);
+    return (ref ? brandTs[ref[1]] : raw.replace(/"/g, "")).toLowerCase();
+  };
+  assert.equal(val("primarySolid"), hex("--color-primary-solid"));
+  assert.equal(val("primarySolidHover"), hex("--color-primary-solid-hover"));
+  assert.equal(val("onPrimary"), hex("--color-on-primary"));
 });

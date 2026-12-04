@@ -83,6 +83,16 @@
   --color-primary: var(--color-brand-600);
   --color-primary-weak: var(--color-brand-50);
 
+  /* Isian pembawa teks (BRAND-SOLID-01, efinance-UX-008) — tombol utama, tab/chip terpilih, lencana & avatar ber-isian.
+   * Pasangan TUGAS, bukan langkah skala: tema gelap shell membalik skala brand (700+ = teks hijau terang), jadi
+   * `bg-brand-600 text-white` = 3,44:1 di gelap (dan 3,77:1 di terang; hover `bg-brand-700` gelap = 3,15:1).
+   * Wajib: --color-on-primary ≥ 4,5:1 di atas -solid DAN -solid-hover di SETIAP tema (`test/contrast.test.mjs`
+   * untuk nilai paket; shell `themeContrast.test.ts` untuk tiap tema). Tema yang membalik skala WAJIB menimpa
+   * ketiganya. `brand-*` tetap untuk sinyal (garis, cincin, titik, bilah) & tint. */
+  --color-primary-solid: var(--color-brand-700);
+  --color-primary-solid-hover: var(--color-brand-800);
+  --color-on-primary: #ffffff;
+
   /* command-rail backoffice (navy) — token semantik, BUKAN dihapus */
   --color-rail: #0e1a30;
   --color-rail-ink: #f2f6fc;
