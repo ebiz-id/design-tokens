@@ -54,7 +54,7 @@
    *  -500  = SINYAL (isian, titik, bilah, garis, ikon besar) — boleh vivid.
    *  -weak = tint latar (lencana, pita, sorot).
    *  -ink  = TEKS berwarna peran. Wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas
-   *          surface, surface-soft, DAN -weak-nya sendiri.
+   *          surface, surface-soft, bg (latar halaman), DAN -weak-nya sendiri.
    * -500 TIDAK untuk teks: success-500 3,30:1 di atas putih / 2,96:1 di atas
    * success-weak (efinance-UX-007), warning-500 3,19:1, danger-500 4,41:1 di atas
    * danger-weak. Tema gelap shell (`themes.css`) WAJIB me-override setiap -ink
@@ -64,7 +64,7 @@
   --color-success-ink: #137537;
   --color-success-weak: #e6f7ec;
   --color-warning-500: #d97706;
-  --color-warning-ink: #b45309;
+  --color-warning-ink: #a14a07;
   --color-warning-weak: #fff5e4;
   --color-danger-500: #dc2626;
   --color-danger-ink: #b91c1c;

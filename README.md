@@ -16,16 +16,16 @@ Tiap peran (`success`, `warning`, `danger`, `info`) punya tugas warna yang terpi
 | `--color-<peran>-weak` | tint latar lencana/pita | `bg-success-weak` |
 | `--color-<peran>-ink` | **teks** berwarna peran | `text-success-ink`, `text-warning-ink` |
 
-Aturan: teks berwarna peran memakai `-ink`, bukan `-500`. Setiap `-ink` wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas `surface`, `surface-soft`, dan `-weak`-nya sendiri — dijaga `test/contrast.test.mjs`.
+Aturan: teks berwarna peran memakai `-ink`, bukan `-500`. Setiap `-ink` wajib ≥ 4,5:1 (WCAG AA teks biasa) di atas `surface`, `surface-soft`, `bg` (latar halaman), dan `-weak`-nya sendiri — dijaga `test/contrast.test.mjs`.
 
-| Peran | `-500` sebagai teks (putih · `-weak`) | `-ink` (putih · `-weak`) |
+| Peran | `-500` sebagai teks (putih · `-weak`) | `-ink` (putih · `-weak` · `bg`) |
 |---|---|---|
-| success | 3,30 · **2,96** (efinance-UX-007) | `#137537` 5,79 · 5,20 |
-| warning | 3,19 · 2,95 | `#b45309` 5,02 · 4,65 |
-| danger | 4,83 · **4,41** | `#b91c1c` 6,47 · 5,91 |
-| info | 5,17 · 4,55 | `#1d4ed8` 6,70 · 5,90 |
+| success | 3,30 · **2,96** (efinance-UX-007) | `#137537` 5,79 · 5,20 · 5,01 |
+| warning | 3,19 · 2,95 | `#a14a07` 6,00 · 5,56 · 5,19 |
+| danger | 4,83 · **4,41** | `#b91c1c` 6,47 · 5,91 · 5,60 |
+| info | 5,17 · 4,55 | `#1d4ed8` 6,70 · 5,90 · 5,80 |
 
-`text-success-500` dan `text-warning-500` gagal AA di mana pun — jangan dipakai untuk teks. `text-danger-500` lolos di atas putih tapi gagal di atas `danger-weak`; konsumen lama masih memakainya (migrasi ke `text-danger-ink` terpisah). Batas: `--color-bg` (latar halaman, `neutral-100`) di luar kontrak — `warning-ink` hanya 4,35:1 di sana; menaikkannya mengubah NILAI token (lihat "Versi").
+`text-success-500` dan `text-warning-500` gagal AA di mana pun — jangan dipakai untuk teks. `text-danger-500` lolos di atas putih tapi gagal di atas `danger-weak` — kelima konsumen sudah pindah ke `text-danger-ink` (DANGER-INK-01), dijaga uji di repo masing-masing. `--color-bg` (latar halaman, `neutral-100`) masuk kontrak sejak v0.4.0: teks peran sering ditulis langsung di halaman tanpa kartu (legenda tabel, judul pemisah), dan `warning-ink` lama `#b45309` hanya 4,35:1 di sana (WARNING-INK-01).
 
 Tema gelap (shell `src/theme/themes.css`, `:root[data-theme="…"]`) WAJIB me-override setiap `-ink`: nilai terangnya hijau/oranye tua yang tenggelam di latar gelap.
 
@@ -44,7 +44,7 @@ Teks putih di atas `brand-600` = 3,77:1, di atas `brand-500` = 2,54:1 (gagal AA)
 **Build-time (install)** — app yang memakai utilitas Tailwind warna (`bg-brand-*`, `bg-surface`, dst):
 ```jsonc
 // package.json — TARBALL tag, bukan `github:`: image build alpine tanpa git
-"@ospro/design-tokens": "https://github.com/ebiz-id/design-tokens/archive/refs/tags/v0.3.0.tar.gz"
+"@ospro/design-tokens": "https://github.com/ebiz-id/design-tokens/archive/refs/tags/v0.4.0.tar.gz"
 ```
 ```css
 /* index.css */
@@ -64,6 +64,7 @@ Setiap konsumen build-time meng-emit SALINAN `:root` dari versi yang ia pasang (
 
 | Versi | Isi |
 |---|---|
+| v0.4.0 | **Nilai berubah:** `--color-warning-ink` `#b45309` → `#a14a07` (+ `semanticInk.warning`) — latar halaman 4,35 → 5,19:1, putih 5,02 → 6,00, `warning-weak` 4,65 → 5,56; `--color-bg` masuk uji kontras setiap `-ink` (WARNING-INK-01). Semua konsumen build-time wajib naik ke versi ini |
 | v0.3.0 | `--color-primary-solid` (alias `brand-700`), `--color-primary-solid-hover` (alias `brand-800`), `--color-on-primary` `#ffffff` + `role.primarySolid/primarySolidHover/onPrimary` di `tokens.ts` + uji kontras isian (BRAND-SOLID-01) |
 | v0.2.0 | `--color-success-ink` `#137537`, `--color-danger-ink` `#b91c1c`, `--color-info-ink` `#1d4ed8` + `semanticInk` di `tokens.ts` + uji kontras |
 | v0.1.1 | `@theme static` (emit penuh ke `:root`) |

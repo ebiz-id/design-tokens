@@ -28,7 +28,7 @@ export const semantic = {
  *  Nilai tema TERANG; tema gelap shell me-override-nya. */
 export const semanticInk = {
   success: "#137537",
-  warning: "#b45309",
+  warning: "#a14a07",
   danger: "#b91c1c",
   info: "#1d4ed8",
 } as const;
